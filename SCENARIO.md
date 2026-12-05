@@ -41,3 +41,30 @@ The test does not use a fixed video. It checks whatever is currently first in To
 - **Production instead of a test environment.** The test runs against the live site with live data. In a real setup it would run on a staging environment with known test data, and a separate monitoring check would watch the production showcase.
 - **Sign-in is not automated.** The first candidate path was "sign in from a video page and stay on the same video". The sign-in form is protected by reCAPTCHA v3. A manual sign-in and one automated sign-in in a Playwright-driven browser passed, but a repeated automated run was stopped by a captcha challenge. A UI sign-in test against production cannot be reliable, so it was dropped. In reality it would run on staging with test captcha keys or with captcha disabled, using test accounts from a pool and credentials from the CI secret store.
 - **Live content.** The first Top Pick can be long (hours) and high resolution (4K, 8K), so startup can be slow. Timeouts are chosen with that in mind.
+
+## AI workflow
+
+**Tool.** Claude Code (Anthropic), desktop app, model Claude Opus 5.5. With my permission the AI read site pages in its built-in browser, built the project and ran the test in the terminal. Manual checks and everything that required signing in to an account I did myself in Edge and in Playwright Inspector.
+
+**How the work was split.** Scenario first, code second. I chose the user path, defined the goal of the test and the expected result of each step, and made the decisions. The AI explored the page, proposed options with their pros and cons, wrote the code, ran it and summarised the output. This file is the source of truth: the test steps and log lines match the scenario steps one to one.
+
+**Key prompts (paraphrased):**
+
+- "How can we check whether the sign-in lets a Playwright-driven browser in?"
+- "Guest: Top Picks -> first video -> Play. A check and a log line on every step, so that QA can file a bug from a failure. Keep in mind that the first video may be Premium: such a video should be skipped and noted in the log, because it is not an error but a different scenario."
+- "Check that the test fails correctly."
+- "The scenario steps are too general, describe where the elements are on the screen."
+- "How do you click: like a user, or by calling methods?"
+
+**What the AI did well:**
+
+- Quickly went through the markup and found the test attributes (`data-testid`, `data-qa`) that are not visible on screen. The test relies on them rather than on texts and layout.
+- Before the sign-in test was written, noticed reCAPTCHA v3 on the form and suggested exploring in two passes: first typing by hand in a browser driven by automation, then letting the test type.
+- Wrote a working test that waits for conditions instead of fixed pauses, with a step log, and a screenshot and a Playwright trace on failure.
+- Checked the test itself properly: broke it on purpose in two ways and showed that it fails with a clear message and saves everything needed for a bug report. On a test environment this would not be necessary: the needed outcome (a Premium video, broken playback) is set there with test data, flags or mocked server responses, not by editing the test code.
+
+**What I decided or corrected:**
+
+- **The path.** The first option, signing in from a video page, was dropped: after a couple of sign-ins the captcha kicked in, so a reliable test against production is not possible. The AI suggested searching for a specific video. I chose Top Picks: it is the real path of a new guest, and the test checks what is in the showcase right now rather than one preselected video.
+- **The scenario.** The steps were described too generally. I asked to tie them to the screen: where the tab is, what the Premium mark looks like, where the player buttons are. The steps must be clear not only to an AI that automates the process, but also to any QA who needs to go through this test by hand or investigate it.
+- **Checking the AI.** During exploration the AI sometimes clicked through JavaScript (`element.click()`), which is not a user click. I made sure how the test clicks: only through `ClickAsync`, which checks visibility and sends real mouse events, like a user. I also checked another AI hypothesis about the site (why watch progress was reset after sign-in) with an experiment in DevTools, and it was not confirmed.
