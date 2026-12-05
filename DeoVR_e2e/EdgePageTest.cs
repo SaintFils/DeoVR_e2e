@@ -4,7 +4,7 @@ using Microsoft.Playwright.TestAdapter;
 namespace DeoVR_e2e;
 
 /// <summary>
-/// Rider runs NUnit tests with its own runner, not VSTest, so the <Playwright> section of .runsettings is not applied there. Channel is set here as a fallback.
+/// Rider runs NUnit tests with its own runner, not VSTest, so the Playwright section of .runsettings is not applied there. Channel is set here as a fallback.
 /// </summary>
 public class EdgePageTest : PageTest
 {
